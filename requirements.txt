@@ -1,0 +1,24 @@
+# Core dependencies for AI Agent Skills
+# Install with: pip install -r requirements.txt
+
+# Domain/Network intelligence
+python-whois>=0.7.3
+dnspython>=2.4.0
+ipwhois>=1.3.0
+
+# HTTP requests and web scraping
+requests>=2.31.0
+urllib3>=2.0.0
+
+# AWS cloud intelligence
+boto3>=1.28.0
+botocore>=1.31.0
+
+# Azure cloud intelligence (optional)
+# azure-identity>=1.12.0
+# azure-mgmt-resource>=21.0.0
+
+# GCP cloud intelligence (optional)
+# google-cloud-resource-manager>=0.30.0
+
+# Data processing
