@@ -342,22 +342,28 @@ class DomainIntelligenceAgent:
                 hosting_providers.add(provider)
         self.providers['hosting'] = list(hosting_providers)
 
-        # DNS provider from nameservers
+        # DNS provider from nameservers (convert to list for consistency)
         if self.nameservers:
-            self.providers['dns'] = identify_dns_provider(self.nameservers)
+            dns_provider = identify_dns_provider(self.nameservers)
+            self.providers['dns'] = [dns_provider] if dns_provider != 'Unknown' else []
 
-        # Mail provider from MX records
+        # Mail provider from MX records (convert to list for consistency)
         mx_list = self.dns_records.get('MX', [])
         if mx_list:
-            self.providers['mail'] = identify_mail_provider(mx_list)
+            mail_provider = identify_mail_provider(mx_list)
+            self.providers['mail'] = [mail_provider] if mail_provider != 'Unknown' else []
+        else:
+            self.providers['mail'] = []
 
         # Cloud footprint: all providers that are cloud platforms
         cloud_platforms = {'AWS', 'Google Cloud', 'Azure', 'Cloudflare', 'DigitalOcean', 'Akamai'}
         for prov in hosting_providers:
             if prov in cloud_platforms:
                 self.cloud_services.add(prov)
-        if self.providers['dns'] in cloud_platforms:
-            self.cloud_services.add(self.providers['dns'])
+        # Check dns provider (now a list)
+        for dns_p in self.providers.get('dns', []):
+            if dns_p in cloud_platforms:
+                self.cloud_services.add(dns_p)
         self.cloud_services = list(self.cloud_services)
 
     def assess_risks(self) -> None:

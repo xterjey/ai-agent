@@ -106,6 +106,10 @@ def detect_technology(response: requests.Response, url: str) -> List[str]:
         tech.add('IIS')
     elif 'cloudflare' in server.lower():
         tech.add('Cloudflare')
+    elif 'gws' in server.lower() or 'Google' in server:
+        tech.add('Google Web Server')
+    elif 'sffe' in server.lower():
+        tech.add('Google Front End')
 
     # Frameworks
     if 'express' in x_powered.lower():
@@ -122,25 +126,67 @@ def detect_technology(response: requests.Response, url: str) -> List[str]:
     # Cookies
     cookies = response.cookies
     for cookie in cookies:
-        if cookie.name.lower() in ('laravel_session', 'laravel_sso'):
+        cookie_name_lower = cookie.name.lower()
+        if cookie_name_lower in ('laravel_session', 'laravel_sso'):
             tech.add('Laravel')
-        elif cookie.name.lower() == 'jsessionid':
+        elif cookie_name_lower == 'jsessionid':
             tech.add('Java/JSP')
-        elif cookie.name.lower().startswith('wp-'):
+        elif cookie_name_lower.startswith('wp-'):
             tech.add('WordPress')
-        elif 'drupal' in cookie.name.lower():
+        elif 'drupal' in cookie_name_lower:
             tech.add('Drupal')
-        elif 'phpbb' in cookie.name.lower():
+        elif 'phpbb' in cookie_name_lower:
             tech.add('phpBB')
+        elif cookie_name_lower.startswith('_ga') or '_gid' in cookie_name_lower:
+            tech.add('Google Analytics')
+        elif '_gat_' in cookie_name_lower:
+            tech.add('Google Analytics')
 
     # HTML meta
     if response.text:
-        if re.search(r'<meta name="generator" content="WordPress', response.text, re.I):
+        text_lower = response.text.lower()
+        if re.search(r'<meta name="generator" content="WordPress', text_lower):
             tech.add('WordPress')
-        if re.search(r'<meta name="generator" content="Drupal', response.text, re.I):
+        if re.search(r'<meta name="generator" content="Drupal', text_lower):
             tech.add('Drupal')
-        if re.search(r'<meta name="generator" content="Joomla', response.text, re.I):
+        if re.search(r'<meta name="generator" content="Joomla', text_lower):
             tech.add('Joomla')
+        
+        # JavaScript framework detection
+        if 'react' in text_lower or 'data-react' in text_lower:
+            tech.add('React')
+        if 'angular' in text_lower:
+            tech.add('Angular')
+        if 'vue' in text_lower and 'vuejs' in text_lower:
+            tech.add('Vue.js')
+        if 'jquery' in text_lower:
+            tech.add('jQuery')
+        if 'next.js' in text_lower or 'nextjs' in text_lower:
+            tech.add('Next.js')
+        if '__nuxt' in text_lower:
+            tech.add('Nuxt.js')
+        if 'gatsby' in text_lower:
+            tech.add('Gatsby')
+        
+        # Google-specific detection
+        if 'google' in text_lower:
+            # Check for Google APIs
+            if 'gapi' in text_lower or 'googleapis.com' in text_lower:
+                tech.add('Google APIs')
+            if 'firebase' in text_lower:
+                tech.add('Firebase')
+            if 'recaptcha' in text_lower:
+                tech.add('reCAPTCHA')
+        
+        # CSS frameworks
+        if 'bootstrap' in text_lower:
+            tech.add('Bootstrap')
+        if 'tailwind' in text_lower:
+            tech.add('Tailwind CSS')
+        if 'materialize' in text_lower:
+            tech.add('Materialize')
+        if 'bulma' in text_lower:
+            tech.add('Bulma')
 
     # CDN detection via headers
     if 'cf-ray' in headers:
@@ -149,6 +195,22 @@ def detect_technology(response: requests.Response, url: str) -> List[str]:
         tech.add('AWS CloudFront')
     if 'x-akamai-request-id' in headers:
         tech.add('Akamai')
+    
+    # Google-specific headers
+    if any(k.lower().startswith('x-google') or k.lower().startswith('x-goog') for k in headers.keys()):
+        tech.add('Google Cloud')
+    if 'x-page-speed' in headers:
+        tech.add('Google PageSpeed')
+    if 'x-tt-trace-tag' in headers:
+        tech.add('Tencent CDN')
+    if 'x-cdn' in headers:
+        tech.add('CDN (generic)')
+
+    # Security headers (not tech but useful context)
+    if headers.get('Strict-Transport-Security'):
+        tech.add('HSTS')
+    if headers.get('Content-Security-Policy'):
+        tech.add('CSP')
 
     return list(tech)
 
